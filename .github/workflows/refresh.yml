@@ -1,0 +1,29 @@
+name: Refresh profile
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install fonttools
+      - run: python scripts/build.py
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Commit if the numbers moved
+        run: |
+          git diff --quiet assets && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Refresh profile numbers" assets
+          git push
